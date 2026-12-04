@@ -20,6 +20,25 @@ const APK_DIRECT_URL = "https://github.com/FasoImmo/immobf-africa/releases/lates
 // Rétrocompatibilité (ancienne variable Vercel inutilisée — ne pas supprimer avant déploiement)
 const APK_URL = ANDROID_URL;
 
+// Badge grisé non cliquable : l'app est en cours de validation sur Google Play
+function PlaySoonBadge({ label, sx }) {
+  return (
+    <Box
+      component="span"
+      aria-disabled="true"
+      sx={{
+        display: "inline-flex", alignItems: "center", gap: 1,
+        px: 4, py: 1.5, borderRadius: 1, fontWeight: 700,
+        fontSize: "0.9375rem", cursor: "default", userSelect: "none",
+        ...sx,
+      }}
+    >
+      <AndroidIcon fontSize="small" />
+      {label}
+    </Box>
+  );
+}
+
 export default function DownloadPage() {
   const { t } = useTranslation();
 
@@ -62,21 +81,10 @@ export default function DownloadPage() {
         </Typography>
 
         <Box sx={{ display: "flex", gap: 2, justifyContent: "center", flexWrap: "wrap" }}>
-          <Button
-            variant="contained"
-            size="large"
-            startIcon={<AndroidIcon />}
-            href={ANDROID_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            sx={{
-              bgcolor: "white", color: "#0E7C66", fontWeight: 700,
-              px: 4, py: 1.5,
-              "&:hover": { bgcolor: "#f0f0f0" },
-            }}
-          >
-            Google Play
-          </Button>
+          <PlaySoonBadge
+            sx={{ bgcolor: "rgba(255,255,255,0.18)", color: "rgba(255,255,255,0.75)", border: "1px solid rgba(255,255,255,0.3)" }}
+            label={t("download.play_soon")}
+          />
           <Button
             variant="outlined"
             size="large"
@@ -163,18 +171,10 @@ export default function DownloadPage() {
           ))}
 
           <Box sx={{ mt: 3, display: "flex", gap: 2, flexWrap: "wrap" }}>
-            <Button
-              variant="contained"
-              color="primary"
-              size="large"
-              startIcon={<AndroidIcon />}
-              href={ANDROID_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              sx={{ px: 4, py: 1.5, fontWeight: 700 }}
-            >
-              Google Play (Android)
-            </Button>
+            <PlaySoonBadge
+              sx={{ bgcolor: "#eeeeee", color: "#9e9e9e", border: "1px solid #e0e0e0" }}
+              label={t("download.play_soon")}
+            />
             <Button
               variant="outlined"
               color="primary"

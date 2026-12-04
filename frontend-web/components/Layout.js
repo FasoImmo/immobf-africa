@@ -370,6 +370,12 @@ export default function Layout({ children, title = "ImmoBF Africa" }) {
           <Link href="/download" style={{ color: "#0E7C66", fontSize: 12, textDecoration: "none", fontWeight: 600 }}>
             📱 Application mobile
           </Link>
+          <a href="https://www.facebook.com/immoafricabf" target="_blank" rel="noopener noreferrer" style={{ color: "#999", fontSize: 12, textDecoration: "none" }}>
+            Facebook
+          </a>
+          <a href="https://www.linkedin.com/in/immobf-africa/" target="_blank" rel="noopener noreferrer" style={{ color: "#999", fontSize: 12, textDecoration: "none" }}>
+            LinkedIn
+          </a>
         </Box>
       </Box>
     </>
