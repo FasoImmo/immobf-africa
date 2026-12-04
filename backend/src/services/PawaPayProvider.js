@@ -324,9 +324,117 @@ class PawaPayProvider extends PaymentProvider {
     return { external_id: body.depositId, status: "pending", payment_url: null, raw: body };
   }
 
-  /** Les callbacks PawaPay ne sont pas signés par défaut (signature RFC-9421
-   *  optionnelle — à activer dans le dashboard si besoin). */
-  verifyWebhookSignature(_headers, _rawBody) { return true; }
+  /**
+   * Vérification des callbacks signés PawaPay (RFC-9421 HTTP Message Signatures).
+   *
+   * PawaPay signe les callbacks avec leur clé RSA privée (RSA-PSS-SHA512).
+   * Nous vérifions avec leur clé publique (PAWAPAY_WEBHOOK_PUBLIC_KEY en Railway).
+   *
+   * Si la clé publique n'est pas configurée :
+   *  - En production  → callback rejeté (fail-secure : on n'accepte pas sans vérif)
+   *  - En dev/sandbox → callback accepté avec un warn (pour faciliter les tests)
+   *
+   * Pour activer :
+   * 1. Dans le dashboard PawaPay → Security → Signed Callbacks → Enable
+   * 2. GET https://api.pawapay.io/v1/public-key → copier la clé PEM
+   * 3. Ajouter PAWAPAY_WEBHOOK_PUBLIC_KEY dans Railway (variable multi-lignes)
+   */
+  verifyWebhookSignature(headers, rawBody) {
+    const { webhookPublicKey } = config.providers.pawapay;
+    const logger = require("../utils/logger");
+
+    // ── Clé absente ─────────────────────────────────────────────────────────────
+    if (!webhookPublicKey) {
+      if (process.env.NODE_ENV === "production" || config.providers.pawapay.live) {
+        logger.error(
+          "PawaPay: callback rejeté — PAWAPAY_WEBHOOK_PUBLIC_KEY absent en production. " +
+          "Activer les callbacks signés dans le dashboard PawaPay et ajouter la clé dans Railway."
+        );
+        return false; // fail-secure
+      }
+      logger.warn(
+        "PawaPay: PAWAPAY_WEBHOOK_PUBLIC_KEY absent (dev/sandbox) — signature non vérifiée."
+      );
+      return true; // dev only
+    }
+
+    // ── Lecture des en-têtes RFC-9421 ───────────────────────────────────────────
+    const sigInputHeader = headers["signature-input"] || headers["Signature-Input"];
+    const sigHeader      = headers["signature"]       || headers["Signature"];
+
+    if (!sigInputHeader || !sigHeader) {
+      logger.warn({ sigInputHeader: !!sigInputHeader, sigHeader: !!sigHeader },
+        "PawaPay: callback rejeté — en-têtes Signature / Signature-Input absents.");
+      return false;
+    }
+
+    try {
+      // ── 1. Extraire le label et les composants depuis Signature-Input ──────────
+      // Format : sig1=("comp1" "comp2" ...);param1=val1;param2=val2
+      const siMatch = sigInputHeader.match(/^(\w+)=\(([^)]*)\)(.*)/);
+      if (!siMatch) throw new Error("Signature-Input malformé");
+      const [, sigLabel, componentsPart, paramsPart] = siMatch;
+
+      const components = (componentsPart.match(/"([^"]+)"/g) || [])
+        .map((s) => s.replace(/"/g, ""));
+
+      // ── 2. Construire la signature base (RFC-9421 §2.5) ───────────────────────
+      const lines = [];
+      for (const comp of components) {
+        let value;
+        if (comp === "@method") {
+          // La méthode est toujours POST pour les callbacks PawaPay
+          value = "POST";
+        } else if (comp === "@path") {
+          // On ne peut pas reconstituer le path exact ici (middleware générique).
+          // PawaPay ne signe pas @path dans la plupart des implémentations actuelles ;
+          // si présent et absent de req, on le saute plutôt que d'échouer.
+          value = headers["x-pawapay-path"] || "";
+          if (!value) continue;
+        } else if (comp === "@authority") {
+          value = headers["host"] || headers["Host"] || "";
+        } else if (comp === "@target-uri") {
+          value = headers["x-pawapay-uri"] || "";
+          if (!value) continue;
+        } else {
+          // En-tête HTTP standard (content-type, content-digest, etc.)
+          value = headers[comp] || headers[comp.toLowerCase()] || "";
+        }
+        lines.push(`"${comp}": ${value}`);
+      }
+      // Dernière ligne : @signature-params
+      lines.push(`"@signature-params": (${componentsPart})${paramsPart}`);
+      const sigBase = lines.join("\n");
+
+      // ── 3. Extraire la valeur de la signature ─────────────────────────────────
+      // Format : sig1=:base64value:
+      const sigValueMatch = sigHeader.match(new RegExp(`${sigLabel}=:([^:]+):`));
+      if (!sigValueMatch) throw new Error(`Valeur de signature introuvable pour le label '${sigLabel}'`);
+      const sigBytes = Buffer.from(sigValueMatch[1], "base64");
+
+      // ── 4. Vérifier avec la clé publique RSA-PSS-SHA512 ───────────────────────
+      const verified = crypto.verify(
+        "RSA-PSS",
+        Buffer.from(sigBase, "utf8"),
+        {
+          key:        webhookPublicKey,
+          padding:    crypto.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto.constants.RSA_PSS_SALTLEN_DIGEST, // saltLength = hashLength (SHA-512 = 64)
+          dsaEncoding: "ieee-p1363",
+        },
+        sigBytes
+      );
+
+      if (!verified) {
+        logger.warn({ sigBase }, "PawaPay: signature RFC-9421 invalide");
+      }
+      return verified;
+
+    } catch (err) {
+      logger.error({ err: err.message }, "PawaPay: erreur lors de la vérification RFC-9421");
+      return false;
+    }
+  }
 
   parseWebhook(body) {
     return {

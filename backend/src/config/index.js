@@ -122,6 +122,10 @@ module.exports = {
       apiToken: process.env.PAWAPAY_API_TOKEN,
       // true => api.pawapay.io (production) ; false/undefined => sandbox
       live: process.env.PAWAPAY_LIVE === "true",
+      // Clé publique RSA PawaPay (PEM) pour vérification RFC-9421 des callbacks.
+      // Récupérer depuis : GET https://api.pawapay.io/v1/public-key (dashboard PawaPay).
+      // Stocker dans Railway sous PAWAPAY_WEBHOOK_PUBLIC_KEY (valeur multi-lignes).
+      webhookPublicKey: process.env.PAWAPAY_WEBHOOK_PUBLIC_KEY || null,
     },
     flutterwave: {
       // FLWSECK-...-X (live) ou FLWSECK_TEST-...-X (test)
