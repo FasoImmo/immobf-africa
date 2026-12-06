@@ -344,18 +344,17 @@ class PawaPayProvider extends PaymentProvider {
     const logger = require("../utils/logger");
 
     // ── Clé absente ─────────────────────────────────────────────────────────────
+    // Sans clé publique, on laisse passer : la sécurité ne repose PAS sur la
+    // signature mais sur parseWebhook(), qui ignore le statut reçu et le
+    // redemande à l'API PawaPay (checkStatus) pour le depositId déjà associé
+    // à la transaction. Rejeter ici bloquerait tous les paiements réels
+    // jusqu'au cron de réconciliation (+24 h).
     if (!webhookPublicKey) {
-      if (process.env.NODE_ENV === "production" || config.providers.pawapay.live) {
-        logger.error(
-          "PawaPay: callback rejeté — PAWAPAY_WEBHOOK_PUBLIC_KEY absent en production. " +
-          "Activer les callbacks signés dans le dashboard PawaPay et ajouter la clé dans Railway."
-        );
-        return false; // fail-secure
-      }
       logger.warn(
-        "PawaPay: PAWAPAY_WEBHOOK_PUBLIC_KEY absent (dev/sandbox) — signature non vérifiée."
+        "PawaPay: PAWAPAY_WEBHOOK_PUBLIC_KEY absent — signature non vérifiée, " +
+        "statut revérifié auprès de l'API PawaPay."
       );
-      return true; // dev only
+      return true;
     }
 
     // ── Lecture des en-têtes RFC-9421 ───────────────────────────────────────────
@@ -413,14 +412,16 @@ class PawaPayProvider extends PaymentProvider {
       const sigBytes = Buffer.from(sigValueMatch[1], "base64");
 
       // ── 4. Vérifier avec la clé publique RSA-PSS-SHA512 ───────────────────────
+      // Le premier argument est l'algorithme de HACHAGE ("sha512") ; "RSA-PSS"
+      // n'est pas un digest valide et faisait lever "Invalid digest: RSA-PSS",
+      // ce qui rejetait tous les callbacks, y compris les authentiques.
       const verified = crypto.verify(
-        "RSA-PSS",
+        "sha512",
         Buffer.from(sigBase, "utf8"),
         {
           key:        webhookPublicKey,
           padding:    crypto.constants.RSA_PKCS1_PSS_PADDING,
           saltLength: crypto.constants.RSA_PSS_SALTLEN_DIGEST, // saltLength = hashLength (SHA-512 = 64)
-          dsaEncoding: "ieee-p1363",
         },
         sigBytes
       );
@@ -436,11 +437,31 @@ class PawaPayProvider extends PaymentProvider {
     }
   }
 
-  parseWebhook(body) {
+  /**
+   * Ne fait jamais confiance au contenu du callback.
+   *
+   * - Statut : redemandé à l'API PawaPay via checkStatus(depositId). Un faux
+   *   callback "COMPLETED" ne peut donc pas valider un paiement non réglé.
+   * - Transaction : retrouvée UNIQUEMENT par depositId (external_id enregistré
+   *   à l'initiation). On n'utilise pas la référence fournie dans le corps,
+   *   sinon un attaquant pourrait associer la référence d'une autre
+   *   transaction à un depositId qu'il a lui-même payé.
+   *   `reference` reçoit le depositId : findByReference ne trouve rien (nos
+   *   références sont au format IMO-...) et le contrôleur retombe sur
+   *   findByExternalId("pawapay", depositId).
+   * - Si l'API ne répond pas ou que le dépôt est encore en cours : "pending" ;
+   *   le polling du frontend ou le cron de réconciliation prendront le relais.
+   */
+  async parseWebhook(body) {
+    const depositId = body?.depositId;
+    if (!depositId) {
+      return { reference: null, status: "pending", raw: body };
+    }
+    const status = (await this.checkStatus(depositId)) || "pending";
     return {
-      external_id: body?.depositId,
-      reference:   body?.metadata?.[0]?.orderId || body?.clientReferenceId,
-      status:      body?.status === "COMPLETED" ? "succeeded" : "failed",
+      external_id: depositId,
+      reference:   depositId,
+      status,
       amount:      body?.amount ? Number(body.amount) : null,
       currency:    body?.currency || "XOF",
       raw:         body,
