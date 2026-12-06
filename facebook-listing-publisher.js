@@ -291,7 +291,17 @@ async function main() {
     if (published < selected.length) await sleep(3000);
   }
 
-  console.log(`\n🎉 ${published}/${selected.length} annonce(s) publiée(s) sur @immoafricabf\n`);
+  const icon = published === selected.length ? "🎉" : "⚠️";
+  console.log(`\n${icon} ${published}/${selected.length} annonce(s) publiée(s) sur @immoafricabf\n`);
+
+  // Code de sortie honnête (lu par scripts/run-facebook-publisher.ps1) :
+  //   0 = tout est publié (ou rien à publier)
+  //   1 = aucune annonce publiée alors qu'il y en avait à publier
+  //   3 = publication partielle
+  // Avant, le script sortait toujours en 0 : le 19/11/2026, 0/3 annonce publiée
+  // (jeton refusé par Facebook) a été journalisé « OK ».
+  if (selected.length > 0 && published === 0) process.exitCode = 1;
+  else if (published < selected.length) process.exitCode = 3;
 }
 
 main().catch(err => {
