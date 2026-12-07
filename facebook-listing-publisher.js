@@ -26,6 +26,8 @@ const SITE_BASE        = "https://immoafrica.online";
 const APP_DOWNLOAD     = "https://immoafrica.online/download";
 const FB_API_BASE      = "https://graph.facebook.com/v20.0";
 const TRACKING_FILE    = path.join(__dirname, "facebook-posted-ids.json");
+// Annonces à ne jamais publier (prix incohérent, mauvais type…) : { "<id>": { title, reason } }
+const EXCLUDED_FILE    = path.join(__dirname, "facebook-excluded-ids.json");
 const COOLDOWN_DAYS    = 21;   // pas de re-publication avant 21 jours
 const MAX_FETCH        = 50;   // nb d'annonces récupérées par appel
 const MAX_POSTS_PER_RUN = 3;   // max publications par exécution
@@ -114,6 +116,16 @@ function loadTracking() {
 
 function saveTracking(data) {
   fs.writeFileSync(TRACKING_FILE, JSON.stringify(data, null, 2), "utf8");
+}
+
+function loadExcluded() {
+  try {
+    if (fs.existsSync(EXCLUDED_FILE)) return JSON.parse(fs.readFileSync(EXCLUDED_FILE, "utf8"));
+  } catch (e) {
+    // Fichier illisible : on préfère ne rien publier plutôt que publier une annonce exclue.
+    throw new Error(`facebook-excluded-ids.json illisible : ${e.message}`);
+  }
+  return {};
 }
 
 function recentlyPosted(id, tracking) {
@@ -225,7 +237,10 @@ async function main() {
 
   // 2. Filtrer celles déjà publiées récemment
   const tracking  = loadTracking();
-  const fresh     = items.filter(p => !recentlyPosted(p.id, tracking));
+  const excluded  = loadExcluded();
+  const skipped   = items.filter(p => excluded[p.id]);
+  const fresh     = items.filter(p => !excluded[p.id] && !recentlyPosted(p.id, tracking));
+  if (skipped.length) console.log(`   🚫 ${skipped.length} annonce(s) exclue(s) (facebook-excluded-ids.json)`);
   console.log(`   📌 ${fresh.length} candidates (hors cooldown ${COOLDOWN_DAYS}j)`);
 
   if (fresh.length === 0) {

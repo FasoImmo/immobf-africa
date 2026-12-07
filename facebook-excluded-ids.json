@@ -1,0 +1,18 @@
+{
+  "_info": "Annonces a ne jamais publier sur Facebook (lu par facebook-listing-publisher.js). Ajouter l'id de l'annonce comme cle.",
+  "c255ecc1-1e98-4b70-84a2-9312ca8fac4d": {
+    "title": "Villa Meublée",
+    "reason": "Prix incoherent (5 000 F CFA, location courte duree, Bobo-Dioulasso)",
+    "added": "2026-12-07"
+  },
+  "82c401ac-7c09-4161-9a25-8cb3dcdd60de": {
+    "title": "Bonne affaire Parcelle",
+    "reason": "Parcelle classee comme maison (45 000 000 F CFA)",
+    "added": "2026-12-07"
+  },
+  "137b3d97-bcc1-4f9f-9bff-69a1285a8474": {
+    "title": "Bonne affaire Parcelle",
+    "reason": "Parcelle classee comme maison (25 000 000 F CFA)",
+    "added": "2026-12-07"
+  }
+}
