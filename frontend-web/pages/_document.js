@@ -21,7 +21,7 @@ const ldOrg = {
     ...(GOOGLE_PLAY_LIVE ? [GOOGLE_PLAY_URL] : []),
     "https://apps.apple.com/app/id6809453557",
     "https://www.facebook.com/immoafricabf",
-    "https://www.linkedin.com/in/immobf-africa/",
+    "https://www.linkedin.com/company/immobf-africa/",
   ],
   foundingDate: "2025",
   foundingLocation: {

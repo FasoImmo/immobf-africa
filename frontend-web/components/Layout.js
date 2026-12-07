@@ -373,7 +373,7 @@ export default function Layout({ children, title = "ImmoBF Africa" }) {
           <a href="https://www.facebook.com/immoafricabf" target="_blank" rel="noopener noreferrer" style={{ color: "#999", fontSize: 12, textDecoration: "none" }}>
             Facebook
           </a>
-          <a href="https://www.linkedin.com/in/immobf-africa/" target="_blank" rel="noopener noreferrer" style={{ color: "#999", fontSize: 12, textDecoration: "none" }}>
+          <a href="https://www.linkedin.com/company/immobf-africa/" target="_blank" rel="noopener noreferrer" style={{ color: "#999", fontSize: 12, textDecoration: "none" }}>
             LinkedIn
           </a>
         </Box>
