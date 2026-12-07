@@ -5,6 +5,7 @@ import AndroidIcon from "@mui/icons-material/Android";
 import PhoneIphoneIcon from "@mui/icons-material/PhoneIphone";
 import { useTranslation } from "react-i18next";
 import Layout from "../components/Layout";
+import GooglePlayButton, { GOOGLE_PLAY_LIVE } from "../components/GooglePlayButton";
 
 // Android : Google Play (alpha / bêta → production dès validation)
 const ANDROID_URL = process.env.NEXT_PUBLIC_ANDROID_URL || "https://play.google.com/store/apps/details?id=africa.immobf.app";
@@ -19,25 +20,6 @@ const APK_DIRECT_URL = "https://github.com/FasoImmo/immobf-africa/releases/lates
 
 // Rétrocompatibilité (ancienne variable Vercel inutilisée — ne pas supprimer avant déploiement)
 const APK_URL = ANDROID_URL;
-
-// Badge grisé non cliquable : l'app est en cours de validation sur Google Play
-function PlaySoonBadge({ label, sx }) {
-  return (
-    <Box
-      component="span"
-      aria-disabled="true"
-      sx={{
-        display: "inline-flex", alignItems: "center", gap: 1,
-        px: 4, py: 1.5, borderRadius: 1, fontWeight: 700,
-        fontSize: "0.9375rem", cursor: "default", userSelect: "none",
-        ...sx,
-      }}
-    >
-      <AndroidIcon fontSize="small" />
-      {label}
-    </Box>
-  );
-}
 
 export default function DownloadPage() {
   const { t } = useTranslation();
@@ -81,9 +63,13 @@ export default function DownloadPage() {
         </Typography>
 
         <Box sx={{ display: "flex", gap: 2, justifyContent: "center", flexWrap: "wrap" }}>
-          <PlaySoonBadge
-            sx={{ bgcolor: "rgba(255,255,255,0.18)", color: "rgba(255,255,255,0.75)", border: "1px solid rgba(255,255,255,0.3)" }}
-            label={t("download.play_soon")}
+          <GooglePlayButton
+            soonLabel={t("download.play_soon")}
+            soonSx={{ bgcolor: "rgba(255,255,255,0.18)", color: "rgba(255,255,255,0.75)", border: "1px solid rgba(255,255,255,0.3)" }}
+            buttonProps={{
+              size: "large",
+              sx: { bgcolor: "white", color: "#0E7C66", fontWeight: 700, px: 4, py: 1.5, "&:hover": { bgcolor: "#f0f0f0" } },
+            }}
           />
           <Button
             variant="outlined"
@@ -153,7 +139,7 @@ export default function DownloadPage() {
             {t("download.section_install")}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            {t("download.install_note")}
+            {t(GOOGLE_PLAY_LIVE ? "download.install_note_live" : "download.install_note")}
           </Typography>
 
           {STEPS.map((step) => (
@@ -171,9 +157,11 @@ export default function DownloadPage() {
           ))}
 
           <Box sx={{ mt: 3, display: "flex", gap: 2, flexWrap: "wrap" }}>
-            <PlaySoonBadge
-              sx={{ bgcolor: "#eeeeee", color: "#9e9e9e", border: "1px solid #e0e0e0" }}
-              label={t("download.play_soon")}
+            <GooglePlayButton
+              liveLabel="Google Play (Android)"
+              soonLabel={t("download.play_soon")}
+              soonSx={{ bgcolor: "#eeeeee", color: "#9e9e9e", border: "1px solid #e0e0e0" }}
+              buttonProps={{ color: "primary", size: "large", sx: { px: 4, py: 1.5, fontWeight: 700 } }}
             />
             <Button
               variant="outlined"

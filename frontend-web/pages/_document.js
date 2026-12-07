@@ -1,4 +1,5 @@
 import { Html, Head, Main, NextScript } from "next/document";
+import { GOOGLE_PLAY_LIVE, GOOGLE_PLAY_URL } from "../components/GooglePlayButton";
 
 const SITE_URL = "https://immoafrica.online";
 
@@ -17,8 +18,10 @@ const ldOrg = {
     availableLanguage: ["French", "English"],
   },
   sameAs: [
-    "https://play.google.com/store/apps/details?id=africa.immobf.app",
+    ...(GOOGLE_PLAY_LIVE ? [GOOGLE_PLAY_URL] : []),
     "https://apps.apple.com/app/id6809453557",
+    "https://www.facebook.com/immoafricabf",
+    "https://www.linkedin.com/in/immobf-africa/",
   ],
   foundingDate: "2025",
   foundingLocation: {

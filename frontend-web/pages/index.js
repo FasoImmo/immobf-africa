@@ -5,6 +5,7 @@ import AndroidIcon from "@mui/icons-material/Android";
 import PhoneIphoneIcon from "@mui/icons-material/PhoneIphone";
 import { useTranslation } from "react-i18next";
 import Layout from "../components/Layout";
+import GooglePlayButton, { GOOGLE_PLAY_LIVE } from "../components/GooglePlayButton";
 import SeoHead from "../components/SeoHead";
 import PropertyCard from "../components/PropertyCard";
 import { Properties, Analytics } from "../lib/api";
@@ -225,17 +226,11 @@ export default function Home({ initialItems = null }) {
           </Typography>
         </Box>
         <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", flexShrink: 0 }}>
-          <Button
-            variant="contained"
-            size="medium"
-            startIcon={<AndroidIcon />}
-            href="https://play.google.com/store/apps/details?id=africa.immobf.app"
-            target="_blank"
-            rel="noopener noreferrer"
-            sx={{ fontWeight: 700, px: 2.5, bgcolor: "#0E7C66", "&:hover": { bgcolor: "#0a6355" } }}
-          >
-            Google Play
-          </Button>
+          <GooglePlayButton
+            soonLabel={t("download.play_soon")}
+            soonSx={{ px: 2.5, py: 0.75, fontSize: "0.875rem", bgcolor: "#eeeeee", color: "#9e9e9e", border: "1px solid #e0e0e0" }}
+            buttonProps={{ size: "medium", sx: { fontWeight: 700, px: 2.5, bgcolor: "#0E7C66", "&:hover": { bgcolor: "#0a6355" } } }}
+          />
           <Button
             variant="outlined"
             size="medium"
@@ -247,6 +242,18 @@ export default function Home({ initialItems = null }) {
           >
             App Store
           </Button>
+          {!GOOGLE_PLAY_LIVE && (
+            <Button
+              component={Link}
+              href="/download"
+              variant="outlined"
+              size="medium"
+              startIcon={<AndroidIcon />}
+              sx={{ fontWeight: 700, px: 2.5, borderColor: "#0E7C66", color: "#0E7C66", "&:hover": { bgcolor: "#f0faf6" } }}
+            >
+              {t("home.app_apk")}
+            </Button>
+          )}
         </Box>
       </Paper>
 
