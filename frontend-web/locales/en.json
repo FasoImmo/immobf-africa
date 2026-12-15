@@ -295,7 +295,7 @@
     "install_note_live": "The app is available on Google Play. You can also install it directly from the APK.",
     "btn_download_now": "Download now (APK)",
     "card_title": "Mobile app",
-    "card_desc": "Available on iPhone (App Store) and Android (APK).",
+    "card_desc": "Available on iPhone (App Store) and Android (Google Play or APK).",
     "card_note": "Requires Android 8.0 (Oreo) or higher · ~63 MB",
     "cta_title": "Prefer to use the website?",
     "cta_desc": "All features are also available at immoafrica.online",
